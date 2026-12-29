@@ -3,9 +3,8 @@ name: Marble Bot
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 */5 * * *'  # every 5 hours
+    - cron: '0 */5 * * *'
 
-# Prevent overlapping runs (two pollers = conflict)
 concurrency:
   group: marble-bot
   cancel-in-progress: false
@@ -13,7 +12,7 @@ concurrency:
 jobs:
   bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 350  # ~5h50m
+    timeout-minutes: 350
 
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +22,7 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: Restore state (secret + account_map)
+      - name: Restore state
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -37,11 +36,10 @@ jobs:
 
       - name: Run bot (polling)
         env:
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           MJ_PHONE: ${{ secrets.MJ_PHONE }}
           MJ_USERNAME: ${{ secrets.MJ_USERNAME }}
           MJ_TOTAL: ${{ secrets.MJ_TOTAL }}
-        run: timeout 20000 python bot.py || true  # ~5h33m
+        run: timeout 20000 python bot.py || true
 
       - name: Save state
         if: always()
