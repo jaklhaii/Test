@@ -35,11 +35,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run bot (polling)
-        env:
-          MJ_PHONE: ${{ secrets.MJ_PHONE }}
-          MJ_USERNAME: ${{ secrets.MJ_USERNAME }}
-          MJ_TOTAL: ${{ secrets.MJ_TOTAL }}
-        run: timeout 20000 python bot.py || true
+        run: timeout 20000 python bot.py
 
       - name: Save state
         if: always()
