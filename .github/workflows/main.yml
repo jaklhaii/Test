@@ -1,0 +1,53 @@
+name: Marble Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */5 * * *'  # every 5 hours
+
+# Prevent overlapping runs (two pollers = conflict)
+concurrency:
+  group: marble-bot
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350  # ~5h50m
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Restore state (secret + account_map)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.marble_secret.json
+            ~/.marble_account_map.json
+          key: marble-state-latest
+          restore-keys: marble-state-
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run bot (polling)
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          MJ_PHONE: ${{ secrets.MJ_PHONE }}
+          MJ_USERNAME: ${{ secrets.MJ_USERNAME }}
+          MJ_TOTAL: ${{ secrets.MJ_TOTAL }}
+        run: timeout 20000 python bot.py || true  # ~5h33m
+
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.marble_secret.json
+            ~/.marble_account_map.json
+          key: marble-state-${{ github.run_id }}-${{ github.run_attempt }}
